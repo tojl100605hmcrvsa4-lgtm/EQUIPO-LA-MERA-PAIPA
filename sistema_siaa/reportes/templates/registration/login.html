@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Iniciar Sesión - Sistema SIAA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #eef2f5;
+            margin: 0;
+            padding: 40px 15px;
+        }
+        .caja-login {
+            max-width: 380px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+            overflow: hidden;
+        }
+        .encabezado {
+            background: linear-gradient(90deg, #1a365d, #2b6cb0, #2f855a);
+            color: #ffffff;
+            text-align: center;
+            padding: 22px 15px;
+        }
+        .encabezado h2 {
+            margin: 0 0 6px 0;
+            font-size: 22px;
+        }
+        .encabezado p {
+            margin: 0;
+            font-size: 13px;
+            opacity: 0.9;
+        }
+        .contenido {
+            padding: 25px;
+        }
+        .campo {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: bold;
+            color: #2d3748;
+            font-size: 14px;
+        }
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e0;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        input[type="text"]:focus,
+        input[type="password"]:focus {
+            outline: none;
+            border-color: #2b6cb0;
+        }
+        .btn-entrar {
+            width: 100%;
+            background-color: #2f855a;
+            color: #ffffff;
+            border: none;
+            padding: 11px;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-entrar:hover {
+            background-color: #276749;
+        }
+        .error {
+            background-color: #fed7d7;
+            color: #9b2c2c;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="caja-login">
+        <div class="encabezado">
+            <h2>Sistema SIAA</h2>
+            <p>Inicio de sesión - Control de Reportes</p>
+        </div>
+
+        <div class="contenido">
+            {% if form.errors %}
+                <div class="error">
+                    Usuario o contraseña incorrectos.
+                </div>
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="campo">
+                    <label for="id_username">Usuario</label>
+                    <input type="text" name="username" id="id_username" required autofocus>
+                </div>
+
+                <div class="campo">
+                    <label for="id_password">Contraseña</label>
+                    <input type="password" name="password" id="id_password" required>
+                </div>
+
+                <button type="submit" class="btn-entrar">Entrar</button>
+            </form>
+        </div>
+    </div>
+
+</body>
+</html>
