@@ -73,6 +73,16 @@
 
 <body>
 
+    <div style="text-align: right; margin-bottom: 15px;">
+        <span>Hola, <strong>{{ user.username }}</strong></span>
+        <form action="{% url 'logout' %}" method="post" style="display: inline; margin-left: 10px;">
+            {% csrf_token %}
+            <button type="submit" style="background-color: #dc3545; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">
+                Cerrar sesión
+            </button>
+        </form>
+    </div>
+
     <h1>Historial de Reportes - Sistema SIAA</h1>
 
     <div style="display: flex; justify-content: center; gap: 15px; margin-bottom: 20px;">

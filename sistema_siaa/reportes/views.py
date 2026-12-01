@@ -1,8 +1,10 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from .models import Alumno, Reporte
 
 
+@login_required
 def lista_alumnos(request):
     query = request.GET.get('q')
 
@@ -21,6 +23,7 @@ def lista_alumnos(request):
     })
 
 
+@login_required
 def detalle_alumno(request, alumno_id):
     alumno = get_object_or_404(Alumno, id=alumno_id)
     reportes = alumno.reportes.all().order_by('-fecha')
@@ -31,6 +34,7 @@ def detalle_alumno(request, alumno_id):
     })
 
 
+@login_required
 def crear_alumno(request):
     if request.method == 'POST':
         matricula = request.POST.get('matricula', '').strip()
@@ -58,6 +62,7 @@ def crear_alumno(request):
     return render(request, 'reportes/crear_alumno.html')
 
 
+@login_required
 def eliminar_alumno(request, alumno_id):
     alumno = get_object_or_404(Alumno, id=alumno_id)
 
@@ -68,6 +73,7 @@ def eliminar_alumno(request, alumno_id):
     return redirect('lista_reportes')
 
 
+@login_required
 def lista_reportes(request):
     tipo_filtro = request.GET.get('tipo')
 
@@ -83,6 +89,7 @@ def lista_reportes(request):
     })
 
 
+@login_required
 def crear_reporte(request, alumno_id=None):
     alumnos = Alumno.objects.all().order_by('nombre_completo')
 
@@ -117,6 +124,7 @@ def crear_reporte(request, alumno_id=None):
     })
 
 
+@login_required
 def eliminar_reporte(request, id):
     reporte = get_object_or_404(Reporte, id=id)
 
