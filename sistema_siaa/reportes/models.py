@@ -8,8 +8,6 @@ class Alumno(models.Model):
 
     def __str__(self):
         return f"{self.matricula} - {self.nombre_completo}"
-
-
 class Reporte(models.Model):
     TIPOS_REPORTE = [
         ('INASISTENCIA', 'Inasistencia'),
@@ -17,7 +15,11 @@ class Reporte(models.Model):
         ('ACADEMICO', 'Académico'),
     ]
 
-    alumno = models.ForeignKey(Alumno, on_delete=models.CASCADE, related_name='reportes')
+    alumno = models.ForeignKey(
+        Alumno,
+        on_delete=models.CASCADE,
+        related_name='reportes'
+    )
     tipo = models.CharField(max_length=15, choices=TIPOS_REPORTE)
     descripcion = models.TextField()
     fecha = models.DateField(auto_now_add=True)

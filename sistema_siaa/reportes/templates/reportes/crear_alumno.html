@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Agregar Alumno - Sistema SIAA</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f6f9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); width: 350px; }
+        h2 { color: #1a365d; text-align: center; margin-bottom: 20px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #333; }
+        input { width: 100%; padding: 8px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        .btn-guardar { width: 100%; background-color: #2f855a; color: white; border: none; padding: 10px; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .btn-cancelar { display: block; text-align: center; margin-top: 15px; color: #666; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Registrar Nuevo Alumno</h2>
+        <form method="POST">
+            {% csrf_token %}
+            <label for="matricula">Matrícula:</label>
+            <input type="text" id="matricula" name="matricula" required placeholder="Ej. 2026001">
+
+            <label for="nombre_completo">Nombre completo:</label>
+            <input type="text" id="nombre_completo" name="nombre_completo" required placeholder="Ej. Juan Pérez">
+            
+            <label for="grupo">Grupo:</label>
+            <input type="text" id="grupo" name="grupo" required placeholder="Ej. 306">
+
+            <label for="semestre">Semestre:</label>
+            <input type="number" id="semestre" name="semestre" required placeholder="Ej. 3">
+            
+            <button type="submit" class="btn-guardar">Guardar Alumno</button>
+        </form>
+        <a href="{% url 'lista_reportes' %}" class="btn-cancelar">Cancelar y volver</a>
+    </div>
+</body>
+</html>

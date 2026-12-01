@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Historial de Reportes - Sistema SIAA</title>
+
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -10,33 +11,51 @@
             text-align: center;
             margin: 30px;
         }
+
         h1 {
             color: #1a365d;
         }
+
         table {
             margin: 20px auto;
             border-collapse: collapse;
             background-color: white;
             width: 85%;
         }
+
         th {
             background-color: #2b6cb0;
             color: white;
             padding: 10px;
         }
+
         td {
             padding: 10px;
             border: 1px solid #ccc;
         }
+
+        .contenedor-botones {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px auto 30px;
+            flex-wrap: wrap;
+        }
+
         .boton {
             background-color: #2b6cb0;
             color: white;
-            padding: 10px 15px;
+            padding: 12px 18px;
             text-decoration: none;
             border-radius: 5px;
             display: inline-block;
-            margin-bottom: 10px;
+            font-size: 16px;
         }
+
+        .boton:hover {
+            background-color: #1a4e80;
+        }
+
         .boton-rojo {
             background-color: #c53030;
             color: white;
@@ -45,40 +64,63 @@
             border-radius: 4px;
             cursor: pointer;
         }
+
+        .boton-rojo:hover {
+            background-color: #9b2c2c;
+        }
     </style>
 </head>
+
 <body>
 
     <h1>Historial de Reportes - Sistema SIAA</h1>
 
-    <a href="{% url 'crear_reporte' %}" class="boton">+ Registrar Nuevo Reporte</a>
-    </a>
+    <div style="display: flex; justify-content: center; gap: 15px; margin-bottom: 20px;">
+        <a href="{% url 'crear_reporte' %}" style="background-color: #2b6cb0; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold;">
+            + Registrar Nuevo Reporte
+        </a>
+            <a href="{% url 'crear_alumno' %}" style="background-color: #2f855a; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold;">
+            + Agregar Alumno
+        </a> 
+    </div>
+
     <table>
-        <tr>
-            <th>Fecha</th>
-            <th>Alumno</th>
-            <th>Grupo</th>
-            <th>Tipo</th>
-            <th>Descripción</th>
-            <th>Registrado por</th>
-            <th>Acciones</th>
-        </tr>
-        {% for reporte in reportes %}
-        <tr>
-            <td>{{ reporte.fecha|date:"M. d, Y" }}</td>
-            <td>{{ reporte.alumno.nombre_completo }}</td>
-            <td>{{ reporte.alumno.grupo }}</td>
-            <td>{{ reporte.get_tipo_display|default:reporte.tipo }}</td>
-            <td>{{ reporte.descripcion }}</td>
-            <td>{{ reporte.registrado_por }}</td>
-            <td>
-                <form action="{% url 'eliminar_reporte' reporte.id %}" method="POST">
-                    {% csrf_token %}
-                    <button type="submit" class="boton-rojo">Eliminar</button>
-                </form>
-            </td>
-        </tr>
-        {% endfor %}
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Alumno</th>
+                <th>Grupo</th>
+                <th>Tipo</th>
+                <th>Descripción</th>
+                <th>Registrado por</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for reporte in reportes %}
+            <tr>
+                <td>{{ reporte.fecha|date:"M. d, Y" }}</td>
+                <td>{{ reporte.alumno.nombre_completo }}</td>
+                <td>{{ reporte.alumno.grupo }}</td>
+                <td>{{ reporte.get_tipo_display }}</td>
+                <td>{{ reporte.descripcion }}</td>
+                <td>{{ reporte.registrado_por }}</td>
+                <td>
+                    <form action="{% url 'eliminar_reporte' reporte.id %}" method="POST">
+                        {% csrf_token %}
+                        <button type="submit" class="boton-rojo">
+                            Eliminar
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7">No hay reportes registrados.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
     </table>
 
 </body>
