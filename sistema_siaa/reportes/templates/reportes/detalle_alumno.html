@@ -30,6 +30,17 @@
             display: inline-block;
             margin-top: 10px;
         }
+        .boton-eliminar {
+            background-color: #c53030;
+            color: white;
+            padding: 10px 18px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+            margin-left: 5px;
+        }
     </style>
 </head>
 <body>
@@ -41,10 +52,16 @@
         <p><strong>Nombre:</strong> {{ alumno.nombre_completo }}</p>
         <p><strong>Grupo:</strong> {{ alumno.grupo }}</p>
         <p><strong>Matrícula:</strong> {{ alumno.matricula }}</p>
+        <p><strong>Semestre:</strong> {{ alumno.semestre }}</p>
 
         <hr>
 
         <a href="{% url 'lista_reportes' %}" class="boton">Regresar a la Tabla Principal</a>
+
+        <form action="{% url 'eliminar_alumno' alumno.id %}" method="POST" style="display: inline;" onsubmit="return confirm('¿Estás seguro de eliminar a este alumno y todos sus reportes?');">
+            {% csrf_token %}
+            <button type="submit" class="boton-eliminar">Eliminar Alumno</button>
+        </form>
     </div>
 
 </body>

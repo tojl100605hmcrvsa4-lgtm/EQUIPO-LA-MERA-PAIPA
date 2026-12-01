@@ -5,6 +5,7 @@ from .models import Alumno, Reporte
 
 def lista_alumnos(request):
     query = request.GET.get('q')
+
     if query:
         alumnos = Alumno.objects.filter(
             matricula__icontains=query
@@ -13,7 +14,7 @@ def lista_alumnos(request):
         )
     else:
         alumnos = Alumno.objects.all().order_by('grupo', 'nombre_completo')
-        
+
     return render(request, 'reportes/lista_alumnos.html', {
         'alumnos': alumnos,
         'query': query
@@ -23,7 +24,7 @@ def lista_alumnos(request):
 def detalle_alumno(request, alumno_id):
     alumno = get_object_or_404(Alumno, id=alumno_id)
     reportes = alumno.reportes.all().order_by('-fecha')
-    
+
     return render(request, 'reportes/detalle_alumno.html', {
         'alumno': alumno,
         'reportes': reportes
@@ -32,13 +33,17 @@ def detalle_alumno(request, alumno_id):
 
 def crear_alumno(request):
     if request.method == 'POST':
-        matricula = request.POST.get('matricula')
-        nombre_completo = request.POST.get('nombre_completo')
-        grupo = request.POST.get('grupo')
-        semestre = request.POST.get('semestre')
+        matricula = request.POST.get('matricula', '').strip()
+        nombre_completo = request.POST.get('nombre_completo', '').strip()
+        grupo = request.POST.get('grupo', '').strip()
+        semestre = request.POST.get('semestre', '').strip()
 
-        if Alumno.objects.filter(matricula=matricula).exists():
+        if not matricula or not nombre_completo or not grupo or not semestre:
+            messages.error(request, 'Todos los campos son obligatorios.')
+
+        elif Alumno.objects.filter(matricula=matricula).exists():
             messages.error(request, 'Ya existe un alumno con esa matrícula.')
+
         else:
             Alumno.objects.create(
                 matricula=matricula,
@@ -46,14 +51,26 @@ def crear_alumno(request):
                 grupo=grupo,
                 semestre=semestre
             )
+
             messages.success(request, 'Alumno registrado correctamente.')
-            return redirect('lista_alumnos')
+            return redirect('lista_reportes')
 
     return render(request, 'reportes/crear_alumno.html')
 
 
+def eliminar_alumno(request, alumno_id):
+    alumno = get_object_or_404(Alumno, id=alumno_id)
+
+    if request.method == 'POST':
+        alumno.delete()
+        messages.success(request, 'Alumno eliminado correctamente.')
+
+    return redirect('lista_reportes')
+
+
 def lista_reportes(request):
     tipo_filtro = request.GET.get('tipo')
+
     if tipo_filtro:
         reportes = Reporte.objects.filter(tipo=tipo_filtro).order_by('-fecha')
     else:
@@ -68,7 +85,11 @@ def lista_reportes(request):
 
 def crear_reporte(request, alumno_id=None):
     alumnos = Alumno.objects.all().order_by('nombre_completo')
-    alumno_seleccionado = get_object_or_404(Alumno, id=alumno_id) if alumno_id else None
+
+    alumno_seleccionado = (
+        get_object_or_404(Alumno, id=alumno_id)
+        if alumno_id else None
+    )
 
     if request.method == 'POST':
         id_alumno = request.POST.get('alumno')
@@ -84,7 +105,9 @@ def crear_reporte(request, alumno_id=None):
             descripcion=descripcion,
             registrado_por=registrado_por
         )
+
         messages.success(request, 'Reporte generado exitosamente.')
+
         return redirect('detalle_alumno', alumno_id=alumno_obj.id)
 
     return render(request, 'reportes/crear_reporte.html', {
@@ -96,6 +119,9 @@ def crear_reporte(request, alumno_id=None):
 
 def eliminar_reporte(request, id):
     reporte = get_object_or_404(Reporte, id=id)
+
     if request.method == 'POST':
         reporte.delete()
+        messages.success(request, 'Reporte eliminado correctamente.')
+
     return redirect('lista_reportes')
