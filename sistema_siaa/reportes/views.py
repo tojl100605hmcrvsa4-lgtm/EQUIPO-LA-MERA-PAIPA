@@ -5,6 +5,60 @@ from .models import Alumno, Reporte
 
 
 @login_required
+def inicio_panel(request):
+    user = request.user
+    if user.is_superuser or user.is_staff:
+        return redirect('lista_reportes')
+    if user.groups.filter(name='Docente').exists():
+        return redirect('panel_docente')
+    if user.groups.filter(name='Alumno').exists():
+        return redirect('panel_alumno')
+    return redirect('lista_reportes')
+
+
+@login_required
+def panel_docente(request):
+    if request.user.groups.filter(name='Alumno').exists() and not (request.user.is_superuser or request.user.is_staff):
+        return redirect('panel_alumno')
+
+    reportes = Reporte.objects.all().order_by('-fecha')
+    return render(request, 'reportes/panel_docente.html', {
+        'reportes': reportes
+    })
+
+
+@login_required
+def panel_alumno(request):
+    user = request.user
+    nombre_completo = user.get_full_name().strip()
+
+    alumno_obj = (
+        Alumno.objects.filter(nombre_completo__iexact=nombre_completo).first()
+        if nombre_completo else None
+    )
+    if not alumno_obj:
+        alumno_obj = Alumno.objects.filter(nombre_completo__icontains=user.username).first()
+
+    if alumno_obj:
+        mis_reportes = Reporte.objects.filter(alumno=alumno_obj).order_by('-fecha')
+    elif nombre_completo:
+        mis_reportes = Reporte.objects.filter(alumno__nombre_completo__icontains=nombre_completo).order_by('-fecha')
+    else:
+        mis_reportes = Reporte.objects.none()
+
+    total_faltas = mis_reportes.filter(tipo__icontains='Inasistencia').count()
+    limite_faltas = 3
+
+    return render(request, 'reportes/panel_alumno.html', {
+        'reportes': mis_reportes,
+        'alumno_obj': alumno_obj,
+        'total_faltas': total_faltas,
+        'limite_faltas': limite_faltas,
+        'en_riesgo': total_faltas >= limite_faltas,
+    })
+
+
+@login_required
 def lista_alumnos(request):
     query = request.GET.get('q')
 
@@ -114,6 +168,9 @@ def crear_reporte(request, alumno_id=None):
         )
 
         messages.success(request, 'Reporte generado exitosamente.')
+
+        if request.user.groups.filter(name='Docente').exists() and not (request.user.is_superuser or request.user.is_staff):
+            return redirect('panel_docente')
 
         return redirect('detalle_alumno', alumno_id=alumno_obj.id)
 

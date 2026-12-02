@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Mis Reportes - Sistema SIAA</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 20px; }
+        .header-alumno {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #1f618d;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+        }
+        .btn-logout {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .resumen {
+            width: 95%;
+            margin: 20px auto;
+            padding: 15px 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .alerta {
+            width: 95%;
+            margin: 0 auto 20px auto;
+            background: #f8d7da;
+            color: #842029;
+            padding: 12px 18px;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+        table {
+            width: 95%;
+            margin: auto;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        }
+        th { background: #1f618d; color: white; padding: 12px; }
+        td { padding: 10px; border-bottom: 1px solid #e5e8e8; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="header-alumno">
+        <div>
+            <strong>Panel del Alumno</strong> · {{ request.user.get_full_name|default:request.user.username }}
+        </div>
+        <form action="{% url 'logout' %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn-logout">Cerrar sesión</button>
+        </form>
+    </div>
+
+    <div class="resumen">
+        <div><strong>Total de reportes:</strong> {{ reportes|length }}</div>
+        <div><strong>Inasistencias:</strong> {{ total_faltas }} / {{ limite_faltas }} permitidas</div>
+    </div>
+
+    {% if en_riesgo %}
+        <div class="alerta">
+            Aviso: Has alcanzado o superado el límite de faltas permitidas. Acude con administración.
+        </div>
+    {% endif %}
+
+    <table>
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Grupo</th>
+                <th>Tipo</th>
+                <th>Descripción</th>
+                <th>Registrado por</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for reporte in reportes %}
+            <tr>
+                <td>{{ reporte.fecha }}</td>
+                <td>{{ reporte.grupo }}</td>
+                <td>{{ reporte.tipo }}</td>
+                <td>{{ reporte.descripcion }}</td>
+                <td>{{ reporte.registrado_por }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5">No tienes reportes registrados hasta el momento.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>
