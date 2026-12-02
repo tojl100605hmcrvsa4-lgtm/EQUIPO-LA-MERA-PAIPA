@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis Reportes - Sistema SIAA</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 1150px;
+            margin: 0 auto;
+        }
+        /* Barra superior azul */
+        .header {
+            background-color: #1c598a;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .header h2 {
+            margin: 0;
+            font-size: 17px;
+            font-weight: normal;
+        }
+        .btn-logout {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .btn-logout:hover {
+            background-color: #c0392b;
+        }
+
+        /* Barra blanca de resumen + buscador */
+        .summary-bar {
+            background-color: white;
+            padding: 14px 25px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            font-size: 14px;
+        }
+        .search-box {
+            display: flex;
+            gap: 8px;
+            flex-grow: 1;
+            max-width: 450px;
+        }
+        .search-box input {
+            flex-grow: 1;
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 13.5px;
+            outline: none;
+        }
+        .search-box input:focus {
+            border-color: #1c598a;
+        }
+        .btn-buscar {
+            background-color: #1c598a;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 13.5px;
+        }
+        .btn-buscar:hover {
+            background-color: #144369;
+        }
+        .btn-todos {
+            background-color: #e2e8f0;
+            color: #333;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13.5px;
+        }
+        .btn-todos:hover {
+            background-color: #cbd5e1;
+        }
+
+        /* Tabla de reportes */
+        .table-box {
+            background-color: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+        }
+        thead {
+            background-color: #1c598a;
+            color: white;
+        }
+        th, td {
+            padding: 13px 15px;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+        tbody tr:hover {
+            background-color: #f8fafc;
+        }
+        .empty-search {
+            text-align: center;
+            padding: 20px;
+            color: #777;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Encabezado -->
+    <div class="header">
+        <h2><strong>Panel del Alumno</strong> · {{ request.user.username }}</h2>
+        <form action="{% url 'logout' %}" method="post" style="margin: 0;">
+            {% csrf_token %}
+            <button type="submit" class="btn-logout">Cerrar sesión</button>
+        </form>
+    </div>
+
+    <!-- Barra blanca con Total, Buscador e Inasistencias -->
+    <div class="summary-bar">
+        <div>
+            <strong>Total de reportes:</strong> <span id="totalReportes">{{ reportes|length }}</span>
+        </div>
+
+        <form class="search-box" onsubmit="buscarReporte(event)">
+            <input type="text" id="inputBuscar" placeholder="Buscar reporte (ej. matematicas, Rosa, falta)...">
+            <button type="submit" class="btn-buscar">Buscar</button>
+            <button type="button" class="btn-todos" onclick="mostrarTodos()">Todos</button>
+        </form>
+
+        <div>
+            <strong>Inasistencias:</strong> {{ inasistencias }} / {{ permitidas }} permitidas
+        </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="table-box">
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Grupo</th>
+                    <th>Tipo</th>
+                    <th>Descripción</th>
+                    <th>Registrado por</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for reporte in reportes %}
+                <tr class="fila-reporte">
+                    <td>{{ reporte.fecha }}</td>
+                    <td>{{ reporte.grupo }}</td>
+                    <td>{{ reporte.tipo }}</td>
+                    <td>{{ reporte.descripcion }}</td>
+                    <td>{{ reporte.registrado_por }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5">No tienes reportes registrados.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div id="mensajeVacio" class="empty-search">
+            No se encontraron reportes con ese nombre.
+        </div>
+    </div>
+</div>
+
+<script>
+    function buscarReporte(e) {
+        e.preventDefault();
+        const filtro = document.getElementById('inputBuscar').value.toLowerCase().trim();
+        const filas = document.querySelectorAll('.fila-reporte');
+        let visibles = 0;
+
+        filas.forEach(fila => {
+            const textoFila = fila.textContent.toLowerCase();
+            if (textoFila.includes(filtro)) {
+                fila.style.display = "";
+                visibles++;
+            } else {
+                fila.style.display = "none";
+            }
+        });
+
+        document.getElementById('totalReportes').textContent = visibles;
+        document.getElementById('mensajeVacio').style.display = (visibles === 0 && filas.length > 0) ? "block" : "none";
+    }
+
+    function mostrarTodos() {
+        document.getElementById('inputBuscar').value = "";
+        const filas = document.querySelectorAll('.fila-reporte');
+        filas.forEach(fila => fila.style.display = "");
+        document.getElementById('totalReportes').textContent = filas.length;
+        document.getElementById('mensajeVacio').style.display = "none";
+    }
+</script>
+
+</body>
+</html>

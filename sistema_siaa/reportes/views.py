@@ -59,9 +59,30 @@ def panel_docente(request):
 
 @login_required
 def panel_alumno(request):
-    reportes = Reporte.objects.all().order_by('-fecha')
-    return render(request, 'reportes/panel_alumno.html', {
-        'reportes': reportes
+    query = request.GET.get('q', '').strip()
+    
+    alumno_actual = Alumno.objects.filter(matricula=request.user.username).first()
+
+    if alumno_actual:
+        reportes = Reporte.objects.filter(alumno=alumno_actual).order_by('-fecha')
+    elif query:
+        # Si entró con el usuario genérico 'alumno' y busca por matrícula o nombre
+        reportes = Reporte.objects.filter(
+            alumno__matricula__icontains=query
+        ) | Reporte.objects.filter(
+            alumno__nombre_completo__icontains=query
+        )
+        reportes = reportes.order_by('-fecha')
+    else:
+        reportes = Reporte.objects.all().order_by('-fecha')
+
+    inasistencias = reportes.filter(tipo='INASISTENCIA').count()
+
+    return render(request, 'alumno/alumno.html', {
+        'reportes': reportes,
+        'inasistencias': inasistencias,
+        'permitidas': 3,
+        'query': query,
     })
 
 
