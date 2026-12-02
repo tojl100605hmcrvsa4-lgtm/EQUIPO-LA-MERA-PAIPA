@@ -47,16 +47,19 @@
             font-size: 14px;
         }
         input[type="text"],
-        input[type="password"] {
+        input[type="password"],
+        select {
             width: 100%;
             padding: 10px;
             border: 1px solid #cbd5e0;
             border-radius: 6px;
             box-sizing: border-box;
             font-size: 14px;
+            background-color: #ffffff;
         }
         input[type="text"]:focus,
-        input[type="password"]:focus {
+        input[type="password"]:focus,
+        select:focus {
             outline: none;
             border-color: #2b6cb0;
         }
@@ -94,14 +97,24 @@
         </div>
 
         <div class="contenido">
-            {% if form.errors %}
+            {% if error %}
                 <div class="error">
-                    Usuario o contraseña incorrectos.
+                    {{ error }}
                 </div>
             {% endif %}
 
             <form method="post">
                 {% csrf_token %}
+
+                <div class="campo">
+                    <label for="id_rol">¿Cómo vas a entrar?</label>
+                    <select name="rol" id="id_rol" required>
+                        <option value="" disabled selected>Selecciona tu perfil...</option>
+                        <option value="desarrollador">Desarrollador</option>
+                        <option value="profesor">Profesor</option>
+                        <option value="alumno">Alumno</option>
+                    </select>
+                </div>
 
                 <div class="campo">
                     <label for="id_username">Usuario</label>

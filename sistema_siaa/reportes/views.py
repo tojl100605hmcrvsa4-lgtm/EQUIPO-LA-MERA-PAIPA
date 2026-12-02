@@ -1,60 +1,67 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
+from django.contrib.auth import authenticate, login
+from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from .models import Alumno, Reporte
 
 
-@login_required
-def inicio_panel(request):
-    user = request.user
-    if user.is_superuser or user.is_staff:
-        return redirect('lista_reportes')
-    if user.groups.filter(name='Docente').exists():
-        return redirect('panel_docente')
-    if user.groups.filter(name='Alumno').exists():
-        return redirect('panel_alumno')
-    return redirect('lista_reportes')
+def crear_usuarios_base():
+    if not User.objects.filter(username='dev').exists():
+        User.objects.create_superuser('dev', 'dev@siaa.com', 'dev123')
+    if not User.objects.filter(username='profe').exists():
+        User.objects.create_user('profe', 'profe@siaa.com', 'profe123')
+    if not User.objects.filter(username='alumno').exists():
+        User.objects.create_user('alumno', 'alumno@siaa.com', 'alumno123')
+
+
+def iniciar_sesion(request):
+    crear_usuarios_base()
+    error = None
+
+    if request.method == 'POST':
+        rol = request.POST.get('rol')
+        usuario = request.POST.get('username')
+        contrasena = request.POST.get('password')
+
+        user = authenticate(request, username=usuario, password=contrasena)
+
+        if user is not None:
+            if rol == 'desarrollador' and usuario == 'dev':
+                login(request, user)
+                return redirect('lista_reportes')
+
+            elif rol == 'profesor' and usuario == 'profe':
+                login(request, user)
+                return redirect('panel_docente')
+
+            elif rol == 'alumno' and usuario == 'alumno':
+                login(request, user)
+                return redirect('panel_alumno')
+
+            else:
+                error = f"El usuario '{usuario}' no corresponde al perfil de {rol}."
+        else:
+            error = "Usuario o contraseña incorrectos."
+
+    return render(request, 'registration/login.html', {'error': error})
 
 
 @login_required
 def panel_docente(request):
-    if request.user.groups.filter(name='Alumno').exists() and not (request.user.is_superuser or request.user.is_staff):
-        return redirect('panel_alumno')
-
     reportes = Reporte.objects.all().order_by('-fecha')
+    alumnos = Alumno.objects.all().order_by('nombre_completo')
     return render(request, 'reportes/panel_docente.html', {
-        'reportes': reportes
+        'reportes': reportes,
+        'alumnos': alumnos
     })
 
 
 @login_required
 def panel_alumno(request):
-    user = request.user
-    nombre_completo = user.get_full_name().strip()
-
-    alumno_obj = (
-        Alumno.objects.filter(nombre_completo__iexact=nombre_completo).first()
-        if nombre_completo else None
-    )
-    if not alumno_obj:
-        alumno_obj = Alumno.objects.filter(nombre_completo__icontains=user.username).first()
-
-    if alumno_obj:
-        mis_reportes = Reporte.objects.filter(alumno=alumno_obj).order_by('-fecha')
-    elif nombre_completo:
-        mis_reportes = Reporte.objects.filter(alumno__nombre_completo__icontains=nombre_completo).order_by('-fecha')
-    else:
-        mis_reportes = Reporte.objects.none()
-
-    total_faltas = mis_reportes.filter(tipo__icontains='Inasistencia').count()
-    limite_faltas = 3
-
+    reportes = Reporte.objects.all().order_by('-fecha')
     return render(request, 'reportes/panel_alumno.html', {
-        'reportes': mis_reportes,
-        'alumno_obj': alumno_obj,
-        'total_faltas': total_faltas,
-        'limite_faltas': limite_faltas,
-        'en_riesgo': total_faltas >= limite_faltas,
+        'reportes': reportes
     })
 
 
@@ -168,9 +175,6 @@ def crear_reporte(request, alumno_id=None):
         )
 
         messages.success(request, 'Reporte generado exitosamente.')
-
-        if request.user.groups.filter(name='Docente').exists() and not (request.user.is_superuser or request.user.is_staff):
-            return redirect('panel_docente')
 
         return redirect('detalle_alumno', alumno_id=alumno_obj.id)
 
