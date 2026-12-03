@@ -6,6 +6,10 @@ from django.contrib.auth.decorators import login_required
 from .models import Alumno, Reporte
 
 
+def _es_admin(user):
+    return user.is_superuser or user.is_staff or user.username == 'dev'
+
+
 def crear_usuarios_base():
     if not User.objects.filter(username='dev').exists():
         User.objects.create_superuser('dev', 'dev@siaa.com', 'dev123')
@@ -49,6 +53,10 @@ def iniciar_sesion(request):
 
 @login_required
 def panel_docente(request):
+    if request.user.username == 'alumno':
+        messages.error(request, 'No tienes permiso para acceder al panel docente.')
+        return redirect('panel_alumno')
+
     reportes = Reporte.objects.all().order_by('-fecha')
     alumnos = Alumno.objects.all().order_by('nombre_completo')
     return render(request, 'reportes/panel_docente.html', {
@@ -59,8 +67,12 @@ def panel_docente(request):
 
 @login_required
 def panel_alumno(request):
+    if request.user.username == 'profe':
+        messages.error(request, 'No tienes permiso para acceder al panel del alumno.')
+        return redirect('panel_docente')
+
     query = request.GET.get('q', '').strip()
-    
+
     alumno_actual = Alumno.objects.filter(matricula=request.user.username).first()
 
     if alumno_actual:
@@ -76,7 +88,7 @@ def panel_alumno(request):
     else:
         reportes = Reporte.objects.all().order_by('-fecha')
 
-    inasistencias = reportes.filter(tipo='INASISTENCIA').count()
+    inasistencias = reportes.filter(tipo__iexact='INASISTENCIA').count()
 
     return render(request, 'alumno/alumno.html', {
         'reportes': reportes,
@@ -88,6 +100,10 @@ def panel_alumno(request):
 
 @login_required
 def lista_alumnos(request):
+    if request.user.username == 'alumno':
+        messages.error(request, 'No tienes permiso para ver la lista general de alumnos.')
+        return redirect('panel_alumno')
+
     query = request.GET.get('q')
 
     if query:
@@ -107,6 +123,10 @@ def lista_alumnos(request):
 
 @login_required
 def detalle_alumno(request, alumno_id):
+    if request.user.username == 'alumno':
+        messages.error(request, 'No tienes permiso para acceder a esta vista.')
+        return redirect('panel_alumno')
+
     alumno = get_object_or_404(Alumno, id=alumno_id)
     reportes = alumno.reportes.all().order_by('-fecha')
 
@@ -118,6 +138,10 @@ def detalle_alumno(request, alumno_id):
 
 @login_required
 def crear_alumno(request):
+    if not _es_admin(request.user):
+        messages.error(request, 'Solo administración puede registrar nuevos alumnos.')
+        return redirect('panel_docente' if request.user.username == 'profe' else 'panel_alumno')
+
     if request.method == 'POST':
         matricula = request.POST.get('matricula', '').strip()
         nombre_completo = request.POST.get('nombre_completo', '').strip()
@@ -146,6 +170,10 @@ def crear_alumno(request):
 
 @login_required
 def eliminar_alumno(request, alumno_id):
+    if not _es_admin(request.user):
+        messages.error(request, 'Solo administración puede eliminar alumnos.')
+        return redirect('panel_docente' if request.user.username == 'profe' else 'panel_alumno')
+
     alumno = get_object_or_404(Alumno, id=alumno_id)
 
     if request.method == 'POST':
@@ -157,6 +185,10 @@ def eliminar_alumno(request, alumno_id):
 
 @login_required
 def lista_reportes(request):
+    if not _es_admin(request.user):
+        messages.error(request, 'Solo administración puede acceder al panel general.')
+        return redirect('panel_docente' if request.user.username == 'profe' else 'panel_alumno')
+
     tipo_filtro = request.GET.get('tipo')
 
     if tipo_filtro:
@@ -173,6 +205,10 @@ def lista_reportes(request):
 
 @login_required
 def crear_reporte(request, alumno_id=None):
+    if request.user.username == 'alumno':
+        messages.error(request, 'No tienes permiso para registrar reportes.')
+        return redirect('panel_alumno')
+
     alumnos = Alumno.objects.all().order_by('nombre_completo')
 
     alumno_seleccionado = (
@@ -197,6 +233,9 @@ def crear_reporte(request, alumno_id=None):
 
         messages.success(request, 'Reporte generado exitosamente.')
 
+        if request.user.username == 'profe':
+            return redirect('panel_docente')
+
         return redirect('detalle_alumno', alumno_id=alumno_obj.id)
 
     return render(request, 'reportes/crear_reporte.html', {
@@ -208,10 +247,50 @@ def crear_reporte(request, alumno_id=None):
 
 @login_required
 def eliminar_reporte(request, id):
+    if not _es_admin(request.user):
+        messages.error(request, 'Solo administración puede eliminar reportes.')
+        return redirect('panel_docente' if request.user.username == 'profe' else 'panel_alumno')
+
     reporte = get_object_or_404(Reporte, id=id)
 
     if request.method == 'POST':
         reporte.delete()
         messages.success(request, 'Reporte eliminado correctamente.')
+
+    return redirect('lista_reportes')
+
+
+@login_required
+def justificar_faltas_masivas(request):
+    if not _es_admin(request.user):
+        messages.error(request, 'Solo administración puede justificar faltas masivas.')
+        return redirect('panel_docente' if request.user.username == 'profe' else 'panel_alumno')
+
+    if request.method == 'POST':
+        fecha_str = request.POST.get('fecha', '').strip()
+        grupo = request.POST.get('grupo', '').strip()
+        motivo = request.POST.get('motivo', 'Suspensión de clases / Justificación administrativa').strip()
+
+        if not fecha_str:
+            messages.error(request, 'Selecciona una fecha para justificar faltas.')
+            return redirect('lista_reportes')
+
+        faltas = Reporte.objects.filter(
+            fecha=fecha_str,
+            tipo__iexact='INASISTENCIA'
+        )
+        if grupo:
+            faltas = faltas.filter(alumno__grupo=grupo)
+
+        cantidad = faltas.count()
+        if cantidad == 0:
+            messages.warning(request, 'No se encontraron inasistencias para esa fecha y grupo.')
+        else:
+            for falta in faltas:
+                if '(Justificada)' not in falta.descripcion:
+                    falta.descripcion = f"{falta.descripcion} (Justificada: {motivo})"
+                falta.tipo = 'JUSTIFICADA'
+                falta.save()
+            messages.success(request, f'Se justificaron {cantidad} falta(s) correctamente.')
 
     return redirect('lista_reportes')
