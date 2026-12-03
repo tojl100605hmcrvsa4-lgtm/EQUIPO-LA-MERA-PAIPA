@@ -68,6 +68,42 @@
         .boton-rojo:hover {
             background-color: #9b2c2c;
         }
+
+        .form-justificar {
+            width: 85%;
+            margin: 15px auto;
+            background-color: white;
+            padding: 14px 18px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .form-justificar input {
+            padding: 7px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .boton-justificar {
+            background-color: #2f855a;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .boton-justificar:hover {
+            background-color: #276749;
+        }
     </style>
 </head>
 
@@ -89,10 +125,19 @@
         <a href="{% url 'crear_reporte' %}" style="background-color: #2b6cb0; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold;">
             + Registrar Nuevo Reporte
         </a>
-            <a href="{% url 'crear_alumno' %}" style="background-color: #2f855a; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold;">
+        <a href="{% url 'crear_alumno' %}" style="background-color: #2f855a; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold;">
             + Agregar Alumno
-        </a> 
+        </a>
     </div>
+
+    <form action="{% url 'justificar_faltas_masivas' %}" method="POST" class="form-justificar">
+        {% csrf_token %}
+        <strong>Justificar faltas masivas:</strong>
+        <input type="date" name="fecha" required>
+        <input type="text" name="grupo" placeholder="Grupo (ej. 306, opcional)">
+        <input type="text" name="motivo" placeholder="Motivo (ej. Sin clases)">
+        <button type="submit" class="boton-justificar">Justificar Faltas</button>
+    </form>
 
     <table>
         <thead>
@@ -117,7 +162,7 @@
                 <td>{{ reporte.descripcion }}</td>
                 <td>{{ reporte.registrado_por }}</td>
                 <td>
-                    <form action="{% url 'eliminar_reporte' reporte.id %}" method="POST">
+                    <form action="{% url 'eliminar_reporte' reporte.id %}" method="POST" style="display: inline;">
                         {% csrf_token %}
                         <button type="submit" class="boton-rojo">
                             Eliminar
